@@ -171,6 +171,23 @@ test("checkout calculates shipping with the current configured fees and governor
   assert.equal(order.shippingFee, 88);
 });
 
+test("checkout applies the Ismailia fee and canonicalizes its Arabic label", { skip: skipReason }, async () => {
+  const product = await addProduct(2);
+  const response = await placeOrder(
+    [{ productId: String(product._id), size: "M", quantity: 1 }],
+    undefined,
+    testRecoveryKey,
+    { governorate: "الإسماعيلية" },
+  );
+  const result = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(result.shippingFee, 30);
+  assert.equal(result.total, result.productsSubtotal + 30);
+  const order = await activeDb.collection("orders").findOne({ orderNumber: result.orderNumber });
+  assert.equal(order.shippingFee, 30);
+  assert.equal(order.customer.governorate, "Ismailia");
+});
+
 test("client cannot override server-calculated shipping", { skip: skipReason }, async () => {
   const product = await addProduct(2);
   const request = requestFor([{ productId: String(product._id), size: "M", quantity: 1 }]);

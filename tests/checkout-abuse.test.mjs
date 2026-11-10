@@ -97,3 +97,33 @@ test("shipping fee calculation uses configured standard, special, and governorat
   assert.equal(calculateShippingFee("Cairo", { ...settings, specialGovernorates: ["Cairo"] }), 105);
   assert.equal(calculateShippingFee("Invalid governorate", settings), null);
 });
+
+test("Ismailia uses the 30 EGP override for its code and Arabic display labels", () => {
+  const specialGovernorates = ["Sohag", "Luxor", "Aswan", "Qena", "Matrouh", "New Valley", "North Sinai", "South Sinai"];
+  const settings = { standardFee: 90, specialFee: 120, specialGovernorates };
+  assert.equal(calculateShippingFee("Ismailia", settings), 30);
+  assert.equal(calculateShippingFee("Ismailia (الإسماعيلية)", settings), 30);
+  assert.equal(calculateShippingFee("الإسماعيلية", settings), 30);
+  assert.equal(calculateShippingFee("Cairo", settings), 90);
+  for (const governorate of specialGovernorates) {
+    assert.equal(calculateShippingFee(governorate, settings), 120);
+  }
+  assert.equal(
+    calculateShippingFee("Ismailia", { ...settings, standardFee: 65, specialFee: 105, specialGovernorates: [...specialGovernorates, "Ismailia"] }),
+    30,
+  );
+});
+
+test("order customer validation canonicalizes the Arabic Ismailia display name", () => {
+  const result = validateOrderCustomer({
+    fullName: "Test Customer",
+    phone: "01012345678",
+    governorate: "الإسماعيلية",
+    address: "12 Test Street",
+  });
+  assert.equal(result.valid, true);
+  if (result.valid) {
+    assert.equal(result.customer.governorate, "Ismailia");
+    assert.equal(result.customer.governorateLabel, "Ismailia (الإسماعيلية)");
+  }
+});

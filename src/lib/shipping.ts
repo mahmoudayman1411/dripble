@@ -32,6 +32,9 @@ export type GovernorateCode = (typeof EGYPT_GOVERNORATES)[number]["code"];
 
 export const STANDARD_SHIPPING_FEE = 90;
 export const SPECIAL_SHIPPING_FEE = 120;
+export const GOVERNORATE_SHIPPING_FEE_OVERRIDES: Partial<Record<GovernorateCode, number>> = {
+  Ismailia: 30,
+};
 
 export const DEFAULT_SPECIAL_SHIPPING_GOVERNORATES: readonly GovernorateCode[] = [
   "Sohag",
@@ -57,15 +60,24 @@ export const DEFAULT_SHIPPING_FEE_SETTINGS: ShippingFeeSettings = {
 };
 
 export function getGovernorate(value: string) {
-  return EGYPT_GOVERNORATES.find((governorate) => governorate.code === value);
+  const normalizedValue = value.trim().normalize("NFKC").toLocaleLowerCase();
+  return EGYPT_GOVERNORATES.find((governorate) => {
+    const labelParts = governorate.label.match(/^(.*?)\s+\((.*?)\)$/);
+    return [governorate.code, governorate.label, labelParts?.[1], labelParts?.[2]]
+      .filter((candidate): candidate is string => Boolean(candidate))
+      .some((candidate) => candidate.trim().normalize("NFKC").toLocaleLowerCase() === normalizedValue);
+  });
 }
 
 export function calculateShippingFee(
   governorate: string,
   settings: ShippingFeeSettings = DEFAULT_SHIPPING_FEE_SETTINGS,
 ): number | null {
-  if (!getGovernorate(governorate)) return null;
-  return settings.specialGovernorates.includes(governorate)
+  const selectedGovernorate = getGovernorate(governorate);
+  if (!selectedGovernorate) return null;
+  const governorateOverride = GOVERNORATE_SHIPPING_FEE_OVERRIDES[selectedGovernorate.code];
+  if (governorateOverride !== undefined) return governorateOverride;
+  return settings.specialGovernorates.includes(selectedGovernorate.code)
     ? settings.specialFee
     : settings.standardFee;
 }

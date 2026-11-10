@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Classic Football Jersey",
+    "slug": "classic-football-jersey",
+    "description": "Classic short sleeve football jersey.",
+    "category": "Jersyes",
+    "club": "Example FC",
+    "season": "Summer",
+    "price": 350,
+    "purchaseCost": 200,
+    "hasOffer": false,
+    "offerPrice": null,
+    "sizes": [
+      { "size": "M", "quantity": 2 },
+      { "size": "L", "quantity": 7 },
+      { "size": "XL", "quantity": 10 }
+    ],
+    "images": ["https://res.cloudinary.com/example/image/upload/example-product.jpg"],
+    "featured": false,
+    "isActive": true
+  }
+]

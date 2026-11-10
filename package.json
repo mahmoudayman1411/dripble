@@ -12,10 +12,13 @@
     "test:inventory": "node --conditions=react-server --experimental-strip-types --import ./tests/register-ts-path-loader.mjs --test ./tests/inventory.test.mjs",
     "test:checkout-abuse": "node --conditions=react-server --experimental-strip-types --import ./tests/register-ts-path-loader.mjs --test ./tests/checkout-abuse.test.mjs",
     "test:product-exposure": "node --conditions=react-server --experimental-strip-types --import ./tests/register-ts-path-loader.mjs --test ./tests/product-exposure.test.mjs",
+    "test:product-import": "node --conditions=react-server --experimental-strip-types --import ./tests/register-ts-path-loader.mjs --test ./tests/bulk-import-products.test.mjs",
     "test:security-headers": "node --experimental-strip-types --test ./tests/security-headers.test.mjs",
     "diagnose:mongodb-dns": "node --use-system-ca --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-mongodb-dns.mjs",
     "test:order-access": "node --conditions=react-server --experimental-strip-types --import ./tests/register-ts-path-loader.mjs --test ./tests/order-access-encryption.test.mjs ./tests/order-access-http.test.mjs",
     "seed:product": "node --use-system-ca --experimental-strip-types scripts/seed-product.mjs",
+    "products:import:dry-run": "node --use-system-ca --experimental-strip-types scripts/bulk-import-products.mjs",
+    "products:import:apply": "node --use-system-ca --experimental-strip-types scripts/bulk-import-products.mjs",
     "test:cloudinary-upload": "node --conditions=react-server --experimental-strip-types --import ./tests/register-ts-path-loader.mjs --test ./tests/cloudinary-upload.test.mjs"
   },
   "dependencies": {
