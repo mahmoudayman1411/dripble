@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ProductCategory, ProductSeason, ProductsApiResponse, StorefrontProduct } from "@/types/product";
 import { toProduct } from "@/lib/storefrontProduct";
 
-export const DEFAULT_PRODUCT_PAGE_SIZE = 10;
+export const DEFAULT_PRODUCT_PAGE_SIZE = 20;
 
 export function useProducts(filters: { season?: ProductSeason; category?: ProductCategory; search?: string; featured?: boolean; bestOffers?: boolean; page?: number; limit?: number | null }) {
   const season = filters.season;

@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     let limit: number;
     try {
       page = parsePositiveInteger(params.get("page"), 1, "page");
-      limit = parsePositiveInteger(params.get("limit"), 10, "limit");
+      limit = parsePositiveInteger(params.get("limit"), 20, "limit");
       if (limit > 100) throw new Error("Limit exceeds maximum");
     } catch {
       return NextResponse.json({ success: false, error: "Pagination parameters must be positive integers; limit cannot exceed 100." }, { status: 400 });

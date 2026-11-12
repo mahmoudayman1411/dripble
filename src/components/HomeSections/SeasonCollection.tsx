@@ -9,7 +9,7 @@ import type { ProductSeason } from "@/types/product";
 const DISPLAY_LIMIT = 4;
 
 export default function SeasonCollection({ season }: { season: ProductSeason }) {
-  const { products, loading, error, pagination } = useProducts({ season });
+  const { products, loading, error, pagination } = useProducts({ season, limit: DISPLAY_LIMIT });
   const visibleProducts = products.slice(0, DISPLAY_LIMIT);
   const seasonLabel = season.toLowerCase();
 

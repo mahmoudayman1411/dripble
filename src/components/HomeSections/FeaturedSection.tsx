@@ -7,7 +7,7 @@ import Link from 'next/link.js'
 import { useProducts } from '@/hooks/useProducts'
 
 export default function FeaturedSection() {
-  const { products, loading, error } = useProducts({ featured: true })
+  const { products, loading, error } = useProducts({ featured: true, limit: 5 })
   const featured = products.filter((product) => product.featured).slice(0, 4)
 
   return (

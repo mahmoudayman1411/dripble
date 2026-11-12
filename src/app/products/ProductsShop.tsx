@@ -25,10 +25,19 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
   function changeSeason(value: string) {
     const params = new URLSearchParams();
     if (PRODUCT_SEASONS.includes(value as ProductSeason)) params.set("season", value);
-    if (PRODUCT_CATEGORIES.includes(value as ProductCategory)) params.set("category", value);
+    if (initialCategory) params.set("category", initialCategory);
     if (initialSearch) params.set("search", initialSearch);
     if (initialBestOffers) params.set("bestOffers", "true");
     params.delete("page");
+    router.push(`/products${params.size ? `?${params.toString()}` : ""}`);
+  }
+
+  function changeCategory(value: string) {
+    const params = new URLSearchParams();
+    if (initialSeason) params.set("season", initialSeason);
+    if (PRODUCT_CATEGORIES.includes(value as ProductCategory)) params.set("category", value);
+    if (initialSearch) params.set("search", initialSearch);
+    if (initialBestOffers) params.set("bestOffers", "true");
     router.push(`/products${params.size ? `?${params.toString()}` : ""}`);
   }
 
@@ -63,7 +72,7 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
               <select
                 id="category-filter"
                 value={initialCategory ?? "all"}
-                onChange={(event) => changeSeason(event.target.value)}
+                onChange={(event) => changeCategory(event.target.value)}
                 className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
               >
                 <option value="all">All Categories</option>
@@ -92,7 +101,7 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
 
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Loading products">
-            {Array.from({ length: 10 }).map((_, index) => (
+            {Array.from({ length: 20 }).map((_, index) => (
               <div key={index} className="aspect-[4/6] animate-pulse rounded-2xl border border-border bg-secondary/50" />
             ))}
           </div>
