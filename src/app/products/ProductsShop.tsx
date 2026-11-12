@@ -6,7 +6,7 @@ import Breadcrumb from "@/components/ui/breadcrumb";
 import { ProductCard } from "@/app/products/ProductCard";
 import { useProducts } from "@/hooks/useProducts";
 import { ProductPagination } from "@/components/ui/ProductPagination";
-import { PRODUCT_SEASONS, type ProductCategory, type ProductSeason } from "@/types/product";
+import { PRODUCT_CATEGORIES, PRODUCT_SEASONS, type ProductCategory, type ProductSeason } from "@/types/product";
 
 export default function ProductsShop({ initialSeason, initialCategory, initialSearch = "", initialPage = 1, initialBestOffers = false }: { initialSeason?: ProductSeason; initialCategory?: ProductCategory; initialSearch?: string; initialPage?: number; initialBestOffers?: boolean }) {
   const router = useRouter();
@@ -25,12 +25,13 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
   function changeSeason(value: string) {
     const params = new URLSearchParams();
     if (PRODUCT_SEASONS.includes(value as ProductSeason)) params.set("season", value);
-    if (initialCategory) params.set("category", initialCategory);
+    if (PRODUCT_CATEGORIES.includes(value as ProductCategory)) params.set("category", value);
     if (initialSearch) params.set("search", initialSearch);
     if (initialBestOffers) params.set("bestOffers", "true");
     params.delete("page");
     router.push(`/products${params.size ? `?${params.toString()}` : ""}`);
   }
+
 
   const pageTitle = initialBestOffers
     ? "Best Offers"
@@ -55,6 +56,22 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
               </h1>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">{initialBestOffers ? "Shop active products with valid discounts, sorted by highest discount." : initialSearch ? "Products matching your search." : "Explore our latest collection and find what you need."}</p>
             </div>
+
+
+            <div className="flex flex-wrap items-center gap-3">
+              <label htmlFor="category-filter" className="text-sm font-medium">Category</label>
+              <select
+                id="category-filter"
+                value={initialCategory ?? "all"}
+                onChange={(event) => changeSeason(event.target.value)}
+                className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+              >
+                <option value="all">All Categories</option>
+                {PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select>
+            </div>
+
+
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="season-filter" className="text-sm font-medium">Season</label>
               <select
