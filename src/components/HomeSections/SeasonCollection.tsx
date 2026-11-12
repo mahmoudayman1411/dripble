@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useProducts } from "@/hooks/useProducts";
 import type { ProductSeason } from "@/types/product";
 
-const DISPLAY_LIMIT = 5;
+const DISPLAY_LIMIT = 4;
 
 export default function SeasonCollection({ season }: { season: ProductSeason }) {
   const { products, loading, error, pagination } = useProducts({ season });
@@ -21,11 +21,11 @@ export default function SeasonCollection({ season }: { season: ProductSeason }) 
             <h2 className="font-serif text-2xl font-bold sm:text-3xl md:text-4xl">{season} Collection</h2>
             <p className="mt-2 text-muted-foreground">{`Explore our ${seasonLabel} football shirts and essentials`}</p>
           </div>
-          {pagination.total > DISPLAY_LIMIT && (
+          {
             <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
               <Link href={`/products?season=${season}`}>Show All</Link>
             </Button>
-          )}
+          }
         </div>
 
         {loading ? (
@@ -39,7 +39,7 @@ export default function SeasonCollection({ season }: { season: ProductSeason }) 
             <p className="text-sm text-muted-foreground">{season} products are unavailable right now.</p>
           </div>
         ) : visibleProducts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {visibleProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}

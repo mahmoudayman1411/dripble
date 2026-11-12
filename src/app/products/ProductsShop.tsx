@@ -8,15 +8,16 @@ import { useProducts } from "@/hooks/useProducts";
 import { ProductPagination } from "@/components/ui/ProductPagination";
 import { PRODUCT_SEASONS, type ProductCategory, type ProductSeason } from "@/types/product";
 
-export default function ProductsShop({ initialSeason, initialCategory, initialSearch = "", initialPage = 1 }: { initialSeason?: ProductSeason; initialCategory?: ProductCategory; initialSearch?: string; initialPage?: number }) {
+export default function ProductsShop({ initialSeason, initialCategory, initialSearch = "", initialPage = 1, initialBestOffers = false }: { initialSeason?: ProductSeason; initialCategory?: ProductCategory; initialSearch?: string; initialPage?: number; initialBestOffers?: boolean }) {
   const router = useRouter();
-  const { products, loading, error, pagination } = useProducts({ season: initialSeason, category: initialCategory, search: initialSearch, page: initialPage });
+  const { products, loading, error, pagination } = useProducts({ season: initialSeason, category: initialCategory, search: initialSearch, bestOffers: initialBestOffers, page: initialPage });
 
   function changePage(page: number) {
     const params = new URLSearchParams();
     if (initialSeason) params.set("season", initialSeason);
     if (initialCategory) params.set("category", initialCategory);
     if (initialSearch) params.set("search", initialSearch);
+    if (initialBestOffers) params.set("bestOffers", "true");
     if (page > 1) params.set("page", String(page));
     router.push(`/products${params.size ? `?${params.toString()}` : ""}`, { scroll: false });
   }
@@ -26,11 +27,14 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
     if (PRODUCT_SEASONS.includes(value as ProductSeason)) params.set("season", value);
     if (initialCategory) params.set("category", initialCategory);
     if (initialSearch) params.set("search", initialSearch);
+    if (initialBestOffers) params.set("bestOffers", "true");
     params.delete("page");
     router.push(`/products${params.size ? `?${params.toString()}` : ""}`);
   }
 
-  const pageTitle = initialSearch
+  const pageTitle = initialBestOffers
+    ? "Best Offers"
+    : initialSearch
     ? `Search results for “${initialSearch}”`
     : initialCategory
       ? `${initialCategory} Products`
@@ -49,7 +53,7 @@ export default function ProductsShop({ initialSeason, initialCategory, initialSe
               <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
                 {pageTitle}
               </h1>
-              <p className="mt-2 max-w-md text-sm text-muted-foreground">{initialSearch ? "Products matching your search." : "Explore our latest collection and find what you need."}</p>
+              <p className="mt-2 max-w-md text-sm text-muted-foreground">{initialBestOffers ? "Shop active products with valid discounts, sorted by highest discount." : initialSearch ? "Products matching your search." : "Explore our latest collection and find what you need."}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="season-filter" className="text-sm font-medium">Season</label>

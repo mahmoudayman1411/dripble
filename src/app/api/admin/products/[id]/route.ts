@@ -78,6 +78,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       sizes: Array.isArray(current.sizes) ? current.sizes : [],
       images: Array.isArray(current.images) ? current.images : [],
       featured: current.featured ?? false,
+      bestOffer: current.bestOffer ?? false,
       isActive: current.isActive ?? false,
     };
     const validation = validateProductFields({ ...base, ...changes }, {

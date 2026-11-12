@@ -24,11 +24,12 @@ type ProductFormValues = {
   sizes: ProductSize[];
   images: string[];
   featured: boolean;
+  bestOffer: boolean;
   isActive: boolean;
 };
 
 type ProductResponse = { success?: boolean; data?: Product; error?: string };
-type EditableProduct = Omit<Pick<Product, "name" | "slug" | "description" | "category" | "club" | "season" | "price" | "purchaseCost" | "hasOffer" | "offerPrice" | "sizes" | "images" | "featured" | "isActive">, "season"> & { season?: ProductSeason };
+type EditableProduct = Omit<Pick<Product, "name" | "slug" | "description" | "category" | "club" | "season" | "price" | "purchaseCost" | "hasOffer" | "offerPrice" | "sizes" | "images" | "featured" | "bestOffer" | "isActive">, "season"> & { season?: ProductSeason };
 type UploadRow = { id: string; name: string; status: "uploading" | "uploaded" | "error"; progress: number; error?: string };
 type UploadResponse = {
   success?: boolean;
@@ -70,7 +71,7 @@ function uploadToCloudinary(
 
 const emptyValues: ProductFormValues = {
   name: "", slug: "", description: "", category: "Jersyes", club: "", season: "Summer",
-  price: "", purchaseCost: "", hasOffer: false, offerPrice: "", sizes: [{ size: "", quantity: 0 }], images: [""], featured: false, isActive: true,
+  price: "", purchaseCost: "", hasOffer: false, offerPrice: "", sizes: [{ size: "", quantity: 0 }], images: [""], featured: false, bestOffer: false, isActive: true,
 };
 
 function toFormValues(product?: EditableProduct): ProductFormValues {
@@ -89,6 +90,7 @@ function toFormValues(product?: EditableProduct): ProductFormValues {
     sizes: product.sizes?.length ? product.sizes.map((size) => ({ ...size })) : [{ size: "", quantity: 0 }],
     images: product.images?.length ? [...product.images] : [""],
     featured: product.featured ?? false,
+    bestOffer: product.bestOffer ?? false,
     isActive: product.isActive ?? false,
   };
 }
@@ -173,7 +175,7 @@ export function ProductForm({ product, productId }: { product?: EditableProduct;
         offerPrice: values.hasOffer ? Number(values.offerPrice) : null,
         sizes: values.sizes.map((size) => ({ size: size.size.trim(), quantity: Number(size.quantity) })),
         images: values.images.map((image) => image.trim()).filter(Boolean),
-        featured: values.featured, isActive: values.isActive,
+        featured: values.featured, bestOffer: values.bestOffer, isActive: values.isActive,
       };
       const response = await fetch(productId ? `/api/admin/products/${encodeURIComponent(productId)}` : "/api/admin/products", {
         method: productId ? "PATCH" : "POST",
@@ -315,7 +317,7 @@ export function ProductForm({ product, productId }: { product?: EditableProduct;
     </FormSection>
 
     <FormSection title="Visibility" description="Choose where and whether the product is available.">
-      <div className="grid gap-3 sm:grid-cols-2"><Toggle label="Featured product" description="Include this product in featured sections." checked={values.featured} onChange={(checked) => update("featured", checked)} /><Toggle label="Active product" description="Active products are visible in the storefront." checked={values.isActive} onChange={(checked) => update("isActive", checked)} /></div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><Toggle label="Featured product" description="Include this product in featured sections." checked={values.featured} onChange={(checked) => update("featured", checked)} /><Toggle label="Best Offer" description="Include this discounted product in Best Offers." checked={values.bestOffer} onChange={(checked) => update("bestOffer", checked)} /><Toggle label="Active product" description="Active products are visible in the storefront." checked={values.isActive} onChange={(checked) => update("isActive", checked)} /></div>
     </FormSection>
 
     <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">

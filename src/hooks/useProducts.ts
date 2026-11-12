@@ -6,11 +6,12 @@ import { toProduct } from "@/lib/storefrontProduct";
 
 export const DEFAULT_PRODUCT_PAGE_SIZE = 10;
 
-export function useProducts(filters: { season?: ProductSeason; category?: ProductCategory; search?: string; featured?: boolean; page?: number; limit?: number | null }) {
+export function useProducts(filters: { season?: ProductSeason; category?: ProductCategory; search?: string; featured?: boolean; bestOffers?: boolean; page?: number; limit?: number | null }) {
   const season = filters.season;
   const category = filters.category;
   const search = filters.search?.trim();
   const featured = filters.featured;
+  const bestOffers = filters.bestOffers ?? false;
   const page = filters.page ?? 1;
   const limit = filters.limit === undefined ? DEFAULT_PRODUCT_PAGE_SIZE : filters.limit;
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
@@ -30,6 +31,7 @@ export function useProducts(filters: { season?: ProductSeason; category?: Produc
         if (category) params.set("category", category);
         if (search) params.set("search", search);
         if (featured !== undefined) params.set("featured", String(featured));
+        if (bestOffers) params.set("bestOffers", "true");
         const requestPage = limit === null ? 1 : page;
         const requestLimit = limit === null ? 100 : limit;
         params.set("page", String(requestPage));
@@ -72,7 +74,7 @@ export function useProducts(filters: { season?: ProductSeason; category?: Produc
 
     void loadProducts();
     return () => controller.abort();
-  }, [season, category, search, featured, page, limit]);
+  }, [season, category, search, featured, bestOffers, page, limit]);
 
   return { products, loading, error, pagination };
 }

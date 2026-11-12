@@ -62,9 +62,11 @@ export async function GET(request: Request) {
 
     let featured: boolean | undefined;
     let hasOffer: boolean | undefined;
+    let bestOffers: boolean | undefined;
     try {
       featured = parseBoolean(params.get("featured"), "featured");
       hasOffer = parseBoolean(params.get("hasOffer"), "hasOffer");
+      bestOffers = parseBoolean(params.get("bestOffers"), "bestOffers");
     } catch {
       return NextResponse.json(
         { success: false, error: "Boolean filters must be true or false" },
@@ -80,6 +82,10 @@ export async function GET(request: Request) {
     if (club) filter.club = club;
     if (featured !== undefined) filter.featured = featured;
     if (hasOffer !== undefined) filter.hasOffer = hasOffer;
+    if (bestOffers) {
+      filter.bestOffer = true;
+      filter.hasOffer = true;
+    }
     if (search) {
       const matcher = new RegExp(escapeRegex(search), "i");
       filter.$or = [{ name: matcher }, { club: matcher }];
@@ -95,15 +101,20 @@ export async function GET(request: Request) {
 
     const client = await getMongoClient();
     const collection = client.db(databaseName).collection<ProductDocument>("products");
-    const total = await collection.countDocuments(filter);
+    const total = bestOffers
+      ? await collection.countDocuments({ ...filter, $expr: { $and: [{ $isNumber: "$price" }, { $isNumber: "$offerPrice" }, { $gt: ["$price", 0] }, { $gt: ["$offerPrice", 0] }, { $lt: ["$offerPrice", "$price"] }] } })
+      : await collection.countDocuments(filter);
     const totalPages = Math.ceil(total / limit);
     const safePage = totalPages === 0 ? 1 : Math.min(page, totalPages);
-    const products = await collection
-      .find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((safePage - 1) * limit)
-      .limit(limit)
-      .toArray();
+    const products = bestOffers
+      ? await collection.aggregate<ProductDocument>([
+          { $match: { ...filter, $expr: { $and: [{ $isNumber: "$price" }, { $isNumber: "$offerPrice" }, { $gt: ["$price", 0] }, { $gt: ["$offerPrice", 0] }, { $lt: ["$offerPrice", "$price"] }] } } },
+          { $addFields: { discountPercentage: { $multiply: [{ $divide: [{ $subtract: ["$price", "$offerPrice"] }, "$price"] }, 100] } } },
+          { $sort: { discountPercentage: -1, createdAt: -1, _id: 1 } },
+          { $skip: (safePage - 1) * limit },
+          { $limit: limit },
+        ]).toArray()
+      : await collection.find(filter).sort({ createdAt: -1, _id: -1 }).skip((safePage - 1) * limit).limit(limit).toArray();
 
     const data = products.map(serializePublicProduct);
 

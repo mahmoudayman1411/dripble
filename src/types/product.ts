@@ -35,6 +35,7 @@ export interface Product {
   sizes: ProductSize[];
   images: string[];
   featured: boolean;
+  bestOffer: boolean;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -42,9 +43,10 @@ export interface Product {
 
 /** Mongo's stored _id is an ObjectId; all other fields match Product. */
 /** Mongo documents may omit season until the explicit legacy data migration runs. */
-export type ProductDocument = Omit<Product, "_id" | "season"> & {
+export type ProductDocument = Omit<Product, "_id" | "season" | "bestOffer"> & {
   _id?: ObjectId | string;
   season?: ProductSeason;
+  bestOffer?: boolean;
 };
 
 /** Dates cross the JSON API as ISO strings; _id is always a string. */
@@ -89,6 +91,7 @@ export function isValidProduct(value: unknown): value is Omit<Product, "_id"> {
     product.price <= 0 ||
     typeof product.hasOffer !== "boolean" ||
     typeof product.featured !== "boolean" ||
+    (product.bestOffer !== undefined && typeof product.bestOffer !== "boolean") ||
     typeof product.isActive !== "boolean" ||
     !Array.isArray(product.sizes) ||
     !Array.isArray(product.images) ||

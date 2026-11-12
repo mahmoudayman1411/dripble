@@ -17,6 +17,7 @@ export type AdminProductFields = {
   sizes: ProductSize[];
   images: string[];
   featured: boolean;
+  bestOffer: boolean;
   isActive: boolean;
 };
 
@@ -31,7 +32,7 @@ export type ProductValidation =
   | { valid: true; data: AdminProductFields }
   | { valid: false; error: string };
 
-const productFields = ["name", "slug", "description", "category", "club", "season", "price", "purchaseCost", "hasOffer", "offerPrice", "sizes", "images", "featured", "isActive"] as const;
+const productFields = ["name", "slug", "description", "category", "club", "season", "price", "purchaseCost", "hasOffer", "offerPrice", "sizes", "images", "featured", "bestOffer", "isActive"] as const;
 const globalIndexes = globalThis as typeof globalThis & { _adminProductIndexesPromise?: Promise<void> };
 
 export function getAdminProductsCollection(): Promise<Collection<AdminProductDocument>> {
@@ -69,14 +70,16 @@ export function isSupportedProductField(key: string): boolean {
   return (productFields as readonly string[]).includes(key);
 }
 
-export function validateProductFields(input: unknown, options: { allowMissingSeason?: boolean; allowMissingPurchaseCost?: boolean } = {}): ProductValidation {
+export function validateProductFields(input: unknown, options: { allowMissingSeason?: boolean; allowMissingPurchaseCost?: boolean; allowMissingBestOffer?: boolean } = {}): ProductValidation {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { valid: false, error: "Product data must be an object." };
   const value = input as Record<string, unknown>;
   if (Object.keys(value).some((key) => !isSupportedProductField(key))) return { valid: false, error: "Product contains unsupported fields." };
 
   const requiredFields = productFields.filter((field) =>
     !(field === "season" && options.allowMissingSeason)
-    && !(field === "purchaseCost" && options.allowMissingPurchaseCost),
+    && !(field === "purchaseCost" && options.allowMissingPurchaseCost)
+    // Older admin clients may omit this optional field; it defaults to false.
+    && field !== "bestOffer",
   );
   if (requiredFields.some((field) => !Object.hasOwn(value, field))) return { valid: false, error: "All product fields are required." };
 
@@ -125,6 +128,7 @@ export function validateProductFields(input: unknown, options: { allowMissingSea
     }
   }
   if (typeof value.featured !== "boolean" || typeof value.isActive !== "boolean") return { valid: false, error: "featured and isActive must be booleans." };
+  if (value.bestOffer !== undefined && typeof value.bestOffer !== "boolean") return { valid: false, error: "bestOffer must be a boolean." };
 
   return {
     valid: true,
@@ -142,6 +146,7 @@ export function validateProductFields(input: unknown, options: { allowMissingSea
       sizes,
       images,
       featured: value.featured,
+      bestOffer: value.bestOffer === true,
       isActive: value.isActive,
     },
   };
@@ -168,6 +173,7 @@ export function serializeAdminProduct(product: AdminProductDocument) {
     sizes: Array.isArray(product.sizes) ? product.sizes : [],
     images: Array.isArray(product.images) ? product.images : [],
     featured: product.featured ?? false,
+    bestOffer: product.bestOffer ?? false,
     isActive: product.isActive ?? false,
     createdAt: asIso(product.createdAt),
     updatedAt: asIso(product.updatedAt),

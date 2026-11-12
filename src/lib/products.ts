@@ -17,6 +17,7 @@ export function serializeStorefrontProduct(document: ProductDocument): Storefron
     sizes: document.sizes.map(({ size, quantity }) => ({ size, quantity })),
     images: [...document.images],
     featured: document.featured,
+    bestOffer: document.bestOffer ?? false,
     isActive: document.isActive,
     createdAt: new Date(document.createdAt),
     updatedAt: new Date(document.updatedAt),

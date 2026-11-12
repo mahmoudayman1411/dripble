@@ -8,7 +8,7 @@ import { useProducts } from '@/hooks/useProducts'
 
 export default function FeaturedSection() {
   const { products, loading, error } = useProducts({ featured: true })
-  const featured = products.filter((product) => product.featured).slice(0, 5)
+  const featured = products.filter((product) => product.featured).slice(0, 4)
 
   return (
           <section className="bg-secondary py-16 lg:py-24">
@@ -41,7 +41,7 @@ export default function FeaturedSection() {
               <p className="text-sm text-muted-foreground">Featured products are unavailable right now.</p>
             </div>
           ) : featured.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {featured.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}

@@ -17,6 +17,7 @@ export function serializePublicProduct(product: ProductDocument): SerializedProd
     sizes: product.sizes.map(({ size, quantity }) => ({ size, quantity })),
     images: product.images,
     featured: product.featured,
+    bestOffer: product.bestOffer ?? false,
     isActive: product.isActive,
     createdAt: isoDate(product.createdAt),
     updatedAt: isoDate(product.updatedAt),
