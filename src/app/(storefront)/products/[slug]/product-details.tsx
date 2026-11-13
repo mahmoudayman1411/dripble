@@ -134,7 +134,7 @@ export default function ProductDetails({ product }: { product: StorefrontProduct
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold">Select size</h2>
-                {selectedSize && <span className="text-xs text-muted-foreground">{available} in stock{alreadyInCart > 0 ? ` · ${alreadyInCart} in cart` : ""}</span>}
+                {selectedSize && <span className="text-xs text-muted-foreground">in stock{alreadyInCart > 0 ? ` · ${alreadyInCart} in cart` : ""}</span>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {product.sizes.map(({ size, quantity: stock }) => (
@@ -164,7 +164,7 @@ export default function ProductDetails({ product }: { product: StorefrontProduct
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
-                {selectedSize && <span className="text-xs text-muted-foreground">Size {selectedSize}: {remainingForCart} available to add</span>}
+                {selectedSize && <span className="text-xs text-muted-foreground">Size {selectedSize}</span>}
             </div>
 
             <Button type="button" onClick={handleAddToCart} disabled={adding || !sizeOption || remainingForCart === 0 || quantity > remainingForCart} className="h-12 w-full rounded-xl sm:w-auto sm:min-w-64">
