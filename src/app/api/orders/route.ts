@@ -92,14 +92,15 @@ async function responseForExisting(
   if (!equalHexHash(existing.accessTokenHash, createHash("sha256").update(accessToken).digest("hex"))) {
     throw new EncryptedAccessTokenError();
   }
-  const whatsappMessage = createWhatsAppOrderMessage(existing.orderNumber, existing.items, existing.total);
+  const storeSettings = await getStoreSettings();
+  const whatsappMessage = createWhatsAppOrderMessage(existing.orderNumber, existing.customer, existing.items, existing.productsSubtotal, existing.shippingFee, existing.total);
   return NextResponse.json({
     success: true,
     duplicate: true,
     orderNumber: existing.orderNumber,
     accessToken,
     whatsappMessage,
-    whatsappUrl: `https://wa.me/201275461223?text=${encodeURIComponent(whatsappMessage)}`,
+    whatsappUrl: `https://wa.me/${storeSettings.contact.whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`,
     productsSubtotal: existing.productsSubtotal,
     shippingFee: existing.shippingFee,
     total: existing.total,
@@ -230,7 +231,7 @@ async function postOrder(request: Request) {
         };
         const order: OrderDocument = {
           ...partialOrder,
-          whatsappMessage: createWhatsAppOrderMessage(partialOrder.orderNumber, partialOrder.items, partialOrder.total),
+          whatsappMessage: createWhatsAppOrderMessage(partialOrder.orderNumber, partialOrder.customer, partialOrder.items, partialOrder.productsSubtotal, partialOrder.shippingFee, partialOrder.total),
         };
         await collection.insertOne(order, { session });
         outcome = { kind: "created", order };
@@ -271,7 +272,7 @@ async function postOrder(request: Request) {
       success: true,
       orderNumber: order.orderNumber,
       whatsappMessage: order.whatsappMessage,
-      whatsappUrl: `https://wa.me/201275461223?text=${encodeURIComponent(order.whatsappMessage)}`,
+      whatsappUrl: `https://wa.me/${storeSettings.contact.whatsappNumber}?text=${encodeURIComponent(order.whatsappMessage)}`,
       accessToken,
       productsSubtotal: order.productsSubtotal,
       shippingFee,
