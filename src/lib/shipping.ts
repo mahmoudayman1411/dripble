@@ -32,20 +32,23 @@ export type GovernorateCode = (typeof EGYPT_GOVERNORATES)[number]["code"];
 
 export const STANDARD_SHIPPING_FEE = 90;
 export const SPECIAL_SHIPPING_FEE = 120;
-export const GOVERNORATE_SHIPPING_FEE_OVERRIDES: Partial<Record<GovernorateCode, number>> = {
-  Ismailia: 30,
+export const GOVERNORATE_SHIPPING_FEE_OVERRIDES: Partial<
+  Record<GovernorateCode, number>
+> = {
+  Ismailia: 35,
 };
 
-export const DEFAULT_SPECIAL_SHIPPING_GOVERNORATES: readonly GovernorateCode[] = [
-  "Sohag",
-  "Luxor",
-  "Aswan",
-  "Qena",
-  "Matrouh",
-  "New Valley",
-  "North Sinai",
-  "South Sinai",
-];
+export const DEFAULT_SPECIAL_SHIPPING_GOVERNORATES: readonly GovernorateCode[] =
+  [
+    "Sohag",
+    "Luxor",
+    "Aswan",
+    "Qena",
+    "Matrouh",
+    "New Valley",
+    "North Sinai",
+    "South Sinai",
+  ];
 
 export type ShippingFeeSettings = {
   standardFee: number;
@@ -63,9 +66,18 @@ export function getGovernorate(value: string) {
   const normalizedValue = value.trim().normalize("NFKC").toLocaleLowerCase();
   return EGYPT_GOVERNORATES.find((governorate) => {
     const labelParts = governorate.label.match(/^(.*?)\s+\((.*?)\)$/);
-    return [governorate.code, governorate.label, labelParts?.[1], labelParts?.[2]]
+    return [
+      governorate.code,
+      governorate.label,
+      labelParts?.[1],
+      labelParts?.[2],
+    ]
       .filter((candidate): candidate is string => Boolean(candidate))
-      .some((candidate) => candidate.trim().normalize("NFKC").toLocaleLowerCase() === normalizedValue);
+      .some(
+        (candidate) =>
+          candidate.trim().normalize("NFKC").toLocaleLowerCase() ===
+          normalizedValue,
+      );
   });
 }
 
@@ -75,7 +87,8 @@ export function calculateShippingFee(
 ): number | null {
   const selectedGovernorate = getGovernorate(governorate);
   if (!selectedGovernorate) return null;
-  const governorateOverride = GOVERNORATE_SHIPPING_FEE_OVERRIDES[selectedGovernorate.code];
+  const governorateOverride =
+    GOVERNORATE_SHIPPING_FEE_OVERRIDES[selectedGovernorate.code];
   if (governorateOverride !== undefined) return governorateOverride;
   return settings.specialGovernorates.includes(selectedGovernorate.code)
     ? settings.specialFee
