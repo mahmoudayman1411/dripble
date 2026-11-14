@@ -11,11 +11,12 @@ export type ProfitOrderItem = {
   purchaseCostAtOrder?: unknown;
 };
 
-export type DeliveredProfitOrder = { items?: unknown };
+export type DeliveredProfitOrder = { items?: unknown; source?: "manual" | "website" };
 
 export type PartnerProfitSummary = {
   month: string;
   deliveredOrderCount: number;
+  manualSaleCount: number;
   totalDeliveredProductRevenue: number;
   costedProductRevenue: number;
   uncostedProductRevenue: number;
@@ -130,7 +131,8 @@ export function calculatePartnerProfit(
 
   return {
     month,
-    deliveredOrderCount: orders.length,
+    deliveredOrderCount: orders.filter((order) => order.source !== "manual").length,
+    manualSaleCount: orders.filter((order) => order.source === "manual").length,
     totalDeliveredProductRevenue: money(revenueCents),
     costedProductRevenue: money(costedRevenueCents),
     uncostedProductRevenue: money(uncostedRevenueCents),
@@ -159,5 +161,5 @@ export function calculatePartnerProfit(
 
 /** Convert a projected MongoDB result to safe calculator input. */
 export function normalizeProfitOrders(value: unknown[]): DeliveredProfitOrder[] {
-  return value.map((order) => ({ items: isRecord(order) ? order.items : undefined }));
+  return value.map((order) => ({ items: isRecord(order) ? order.items : undefined, source: isRecord(order) && order.source === "manual" ? "manual" : "website" }));
 }

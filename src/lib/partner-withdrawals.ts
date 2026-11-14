@@ -104,12 +104,12 @@ export async function loadPartnerProfitSummary(monthValue?: string, session?: Cl
       monthOrders?: DeliveredProfitOrder[];
       missingDeliveryDates?: { count: number }[];
     }>([
-      { $match: { status: "Delivered" } },
+      { $match: { status: "Delivered", source: { $ne: "manual" } } },
       { $set: { _financeDeliveryAt: deliveryTimestampExpression() } },
       { $facet: {
         monthOrders: [
           { $match: { _financeDeliveryAt: { $gte: start, $lt: end } } },
-          { $project: { _id: 0, items: 1 } },
+          { $project: { _id: 0, items: 1, source: 1 } },
         ],
         missingDeliveryDates: [
           { $match: { $or: [{ _financeDeliveryAt: null }, { _financeDeliveryAt: { $exists: false } }] } },
@@ -117,8 +117,9 @@ export async function loadPartnerProfitSummary(monthValue?: string, session?: Cl
         ],
       } },
     ], { ...(session ? { session } : {}) }).toArray();
+    const manualSales = await orders.find<DeliveredProfitOrder>({ source: "manual", createdAt: { $gte: start, $lt: end } }, { projection: { _id: 0, items: 1, source: 1 }, ...(session ? { session } : {}) }).toArray();
     return {
-      orders: result?.monthOrders ?? [],
+      orders: [...(result?.monthOrders ?? []), ...manualSales],
       missingDeliveryDateOrderCount: result?.missingDeliveryDates?.[0]?.count ?? 0,
     };
   };
@@ -153,9 +154,14 @@ export async function loadPartnerProfitSummary(monthValue?: string, session?: Cl
 export async function loadAvailableFinanceMonths() {
   const orders = await getOrdersCollection();
   const withdrawals = await getPartnerWithdrawalsCollection();
-  const [deliveryMonths, withdrawalMonths, allocatedMonthRows] = await Promise.all([
+  const [manualMonths, deliveryMonths, withdrawalMonths, allocatedMonthRows] = await Promise.all([
     orders.aggregate<{ _id: string }>([
-      { $match: { status: "Delivered" } },
+      { $match: { source: "manual", createdAt: { $type: "date" } } },
+      { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: "Africa/Cairo" } } } },
+      { $sort: { _id: -1 } },
+    ]).toArray(),
+    orders.aggregate<{ _id: string }>([
+      { $match: { status: "Delivered", source: { $ne: "manual" } } },
       { $set: { _financeDeliveryAt: deliveryTimestampExpression() } },
       { $match: { _financeDeliveryAt: { $type: "date" } } },
       { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$_financeDeliveryAt", timezone: "Africa/Cairo" } } } },
@@ -165,7 +171,7 @@ export async function loadAvailableFinanceMonths() {
     withdrawals.aggregate<{ _id: unknown }>(allocatedFinanceMonthAggregationPipeline()).toArray(),
   ]);
   const allocatedMonths = allocatedMonthRows.map(({ _id }) => _id);
-  return collectAvailableFinanceMonths(deliveryMonths, withdrawalMonths, allocatedMonths);
+  return collectAvailableFinanceMonths([...deliveryMonths, ...manualMonths], withdrawalMonths, allocatedMonths);
 }
 
 export function serializePartnerWithdrawal(withdrawal: PartnerWithdrawalDocument) {

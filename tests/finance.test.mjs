@@ -30,6 +30,19 @@ test("calculates month profit from delivered item snapshots and reports uncosted
   assert.equal(summary.brandCapital, 100);
 });
 
+test("includes manual sale price and cost snapshots in the existing monthly finance distribution", () => {
+  const summary = calculatePartnerProfit("2026-11", [
+    { source: "manual", items: [{ quantity: 2, unitPrice: 375, lineTotal: 750, purchaseCostAtOrder: 250 }] },
+  ]);
+  assert.equal(summary.deliveredOrderCount, 0);
+  assert.equal(summary.manualSaleCount, 1);
+  assert.equal(summary.totalDeliveredProductRevenue, 750);
+  assert.equal(summary.totalCOGS, 500);
+  assert.equal(summary.grossProfit, 250);
+  assert.deepEqual(summary.partners.map((item) => item.profitShare), [62.5, 62.5, 62.5]);
+  assert.equal(summary.brandCapital, 62.5);
+});
+
 test("keeps withdrawals within an individual monthly partner allocation", () => {
   const balances = calculatePartnerBalancesCents([2500, 2500, 2500], [
     { partnerNumber: 1, amountCents: 1000 },

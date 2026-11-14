@@ -21,6 +21,7 @@ type PartnerProfit = {
 type ProfitData = {
   month: string;
   deliveredOrderCount: number;
+  manualSaleCount: number;
   totalDeliveredProductRevenue: number;
   costedProductRevenue: number;
   uncostedProductRevenue: number;
@@ -87,7 +88,7 @@ function LoadingCards() {
 }
 
 const summaryCards = [
-  { key: "totalDeliveredProductRevenue", label: "Delivered product revenue", description: "Excludes shipping", icon: Coins, color: "bg-red-50 text-red-700" },
+  { key: "totalDeliveredProductRevenue", label: "Product revenue", description: "Delivered website orders and manual sales; excludes shipping", icon: Coins, color: "bg-red-50 text-red-700" },
   { key: "totalCOGS", label: "Cost of goods sold", description: "From order cost snapshots", icon: BadgeDollarSign, color: "bg-amber-50 text-amber-700" },
   { key: "grossProfit", label: "Net profit before operational expenses", description: "Costed sales only; excludes shipping and operational expenses", icon: Wallet, color: "bg-emerald-50 text-emerald-700" },
   { key: "costedProductRevenue", label: "Costed product revenue", description: "Revenue with known cost", icon: Coins, color: "bg-blue-50 text-blue-700" },
@@ -257,8 +258,9 @@ export default function AdminFinancePage() {
         </div>
       ) : null}
 
-      {profit && !profitLoading && !profitError ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {profit && !profitLoading && !profitError ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Delivered orders</p><p className="mt-2 text-2xl font-bold tabular-nums">{profit.deliveredOrderCount}</p></article>
+        <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Manual sales</p><p className="mt-2 text-2xl font-bold tabular-nums">{profit.manualSaleCount}</p></article>
         <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Pieces sold</p><p className="mt-2 text-2xl font-bold tabular-nums">{profit.totalPiecesSold}</p></article>
         <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Profit basis</p><p className="mt-2 font-semibold">Profit before operational expenses</p></article>
         <article className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-red-700">Brand Capital · 25%</p><p className="mt-2 text-xl font-bold text-red-900">{formatEgp(profit.brandCapital)}</p><p className="mt-1 text-xs text-red-800">Retained by the business; not withdrawable</p></article>

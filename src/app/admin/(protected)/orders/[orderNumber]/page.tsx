@@ -35,6 +35,7 @@ type OrderItem = {
 };
 type OrderDetail = {
   orderNumber: string;
+  source?: "website" | "manual";
   customer: {
     fullName: string;
     phone: string;
@@ -183,7 +184,7 @@ export default function AdminOrderDetailsPage() {
   }, []);
 
   const nextStatuses = useMemo(() => {
-    if (!order || !isOrderStatus(order.status)) return [];
+    if (!order || order.source === "manual" || !isOrderStatus(order.status)) return [];
     return nextOrderStatuses(order.status as OrderStatus);
   }, [order]);
 
@@ -227,7 +228,7 @@ export default function AdminOrderDetailsPage() {
   }
 
   async function collectOrder() {
-    if (!order || order.status !== "Delivered" || order.collection?.status === "Collected" || collecting) return;
+    if (!order || order.source === "manual" || order.status !== "Delivered" || order.collection?.status === "Collected" || collecting) return;
     setCollecting(true);
     try {
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.orderNumber)}/collection`, { method: "POST" });
@@ -300,6 +301,7 @@ export default function AdminOrderDetailsPage() {
           <h1 className="mt-3 break-all text-2xl font-bold tracking-tight sm:text-3xl">
             Order {order.orderNumber}
           </h1>
+          {order.source === "manual" ? <span className="mt-2 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">Manual sale</span> : null}
           <p className="mt-2 text-sm text-slate-600">
             Placed {formatDate(order.createdAt)}
           </p>
@@ -307,7 +309,7 @@ export default function AdminOrderDetailsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <OrderStatusBadge status={order.status} className="w-fit px-3 py-1.5 text-sm" />
           {order.collection?.status === "Collected" ? <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800">Collected · {formatDate(order.collection.collectedAt)}</span> : null}
-          {order.status === "Delivered" && order.collection?.status !== "Collected" ? <Button disabled={collecting} onClick={() => void collectOrder()}>{collecting ? "Recording…" : "Mark as Collected"}</Button> : null}
+          {order.source !== "manual" && order.status === "Delivered" && order.collection?.status !== "Collected" ? <Button disabled={collecting} onClick={() => void collectOrder()}>{collecting ? "Recording…" : "Mark as Collected"}</Button> : null}
         </div>
       </header>
 
@@ -488,12 +490,12 @@ export default function AdminOrderDetailsPage() {
                   {formatMoney(order.productsSubtotal, order.currency)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3">
+              {order.source !== "manual" ? <div className="flex justify-between gap-3">
                 <dt className="text-slate-600">Shipping fee</dt>
                 <dd className="font-medium">
                   {formatMoney(order.shippingFee, order.currency)}
                 </dd>
-              </div>
+              </div> : null}
               <div className="flex justify-between gap-3 border-t border-slate-100 pt-3 text-base">
                 <dt className="font-semibold">Final total</dt>
                 <dd className="font-bold">
@@ -506,22 +508,22 @@ export default function AdminOrderDetailsPage() {
                   {displayValue(order.paymentMethod)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3">
+              {order.source !== "manual" ? <div className="flex justify-between gap-3">
                 <dt className="text-slate-600">WhatsApp message</dt>
                 <dd className="font-medium">
-                  {order.status !== "Pending"
+                {order.status !== "Pending"
                     ? "Sent"
                     : displayValue(order.whatsappStatus)}
                 </dd>
-              </div>
+              </div> : null}
             </dl>
           </Section>
         </div>
       </div>
-      <p className="flex items-center gap-2 text-xs text-slate-500">
+      {order.source !== "manual" ? <p className="flex items-center gap-2 text-xs text-slate-500">
         <Truck className="size-4" />
         Checkout deducts reserved stock. Cancelling a new checkout order restores its quantities once; legacy orders do not change inventory.
-      </p>
+      </p> : null}
     </section>
   );
 }

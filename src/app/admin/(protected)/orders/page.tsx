@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   Search,
   ShoppingBag,
   X,
+  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,11 +21,13 @@ import { ORDER_STATUSES, type OrderStatus } from "@/lib/order-status-policy";
 
 type AdminOrderRow = {
   orderNumber: string;
+  source?: "website" | "manual";
   customer: { fullName: string; phone: string } | null;
   createdAt: string | null;
   total: number;
   status: string;
 };
+type SaleProduct = { id: string; name: string; sizes: { size: string; quantity: number }[] };
 type Pagination = {
   total: number;
   page: number;
@@ -80,6 +83,58 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [saleOpen, setSaleOpen] = useState(false);
+  const [saleProducts, setSaleProducts] = useState<SaleProduct[]>([]);
+  const [saleProductId, setSaleProductId] = useState("");
+  const [saleSize, setSaleSize] = useState("");
+  const [saleQuantity, setSaleQuantity] = useState("1");
+  const [soldPrice, setSoldPrice] = useState("");
+  const [saleBusy, setSaleBusy] = useState(false);
+  const [saleError, setSaleError] = useState("");
+  const [saleSuccess, setSaleSuccess] = useState("");
+  const saleIdempotencyKey = useRef<string | null>(null);
+
+  const selectedProduct = saleProducts.find((product) => product.id === saleProductId);
+  const selectedSize = selectedProduct?.sizes.find((item) => item.size === saleSize);
+
+  async function openManualSale() {
+    setSaleOpen(true);
+    setSaleError("");
+    if (!saleIdempotencyKey.current) saleIdempotencyKey.current = crypto.randomUUID();
+    try {
+      const response = await fetch("/api/admin/orders/manual-sale", { cache: "no-store" });
+      const result = await response.json() as { success?: boolean; data?: SaleProduct[]; error?: string };
+      if (!response.ok || !result.success) throw new Error(result.error ?? "Unable to load products.");
+      setSaleProducts(result.data ?? []);
+    } catch (reason) {
+      setSaleError(reason instanceof Error ? reason.message : "Unable to load products.");
+    }
+  }
+
+  async function submitManualSale(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaleBusy(true);
+    setSaleError("");
+    setSaleSuccess("");
+    try {
+      const response = await fetch("/api/admin/orders/manual-sale", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": saleIdempotencyKey.current ?? (saleIdempotencyKey.current = crypto.randomUUID()) },
+        body: JSON.stringify({ productId: saleProductId, size: saleSize, quantity: Number(saleQuantity), soldPrice: Number(soldPrice) }),
+      });
+      const result = await response.json() as { success?: boolean; error?: string };
+      if (!response.ok || !result.success) throw new Error(result.error ?? "Unable to record manual sale.");
+      setSaleOpen(false);
+      saleIdempotencyKey.current = null;
+      setSaleSuccess("Manual sale recorded successfully.");
+      setPage(1);
+      setRetryKey((value) => value + 1);
+    } catch (reason) {
+      setSaleError(reason instanceof Error ? reason.message : "Unable to record manual sale.");
+    } finally {
+      setSaleBusy(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,10 +204,20 @@ export default function AdminOrdersPage() {
             Search, review, and track customer orders.
           </p>
         </div>
-        <div className="text-sm text-slate-500">
+        <div className="flex items-center gap-3"><div className="text-sm text-slate-500">
           {pagination.total} {pagination.total === 1 ? "order" : "orders"}
-        </div>
+        </div><Button onClick={() => void openManualSale()} className="bg-violet-700 hover:bg-violet-800"><Plus className="mr-2 size-4" />Add Manual Sale</Button></div>
       </header>
+      {saleSuccess ? <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{saleSuccess}</p> : null}
+      {saleOpen ? <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSaleOpen(false); }}><form onSubmit={(event) => void submitManualSale(event)} className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="manual-sale-title">
+        <div><h2 id="manual-sale-title" className="text-xl font-semibold">Add Manual Sale</h2><p className="mt-1 text-sm text-slate-500">Record a sale and deduct the selected stock.</p></div>
+        <label className="block space-y-1 text-sm font-medium">Product<select required value={saleProductId} onChange={(event) => { setSaleProductId(event.target.value); setSaleSize(""); }} className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3"><option value="">Select a product</option>{saleProducts.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
+        <label className="block space-y-1 text-sm font-medium">Size<select required value={saleSize} onChange={(event) => setSaleSize(event.target.value)} disabled={!selectedProduct} className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3"><option value="">Select a size</option>{selectedProduct?.sizes.filter((item) => item.quantity > 0).map((item) => <option key={item.size} value={item.size}>{item.size} · {item.quantity} available</option>)}</select></label>
+        <label className="block space-y-1 text-sm font-medium">Quantity<Input required type="number" min="1" max={selectedSize?.quantity ?? undefined} step="1" value={saleQuantity} onChange={(event) => setSaleQuantity(event.target.value)} /></label>
+        <label className="block space-y-1 text-sm font-medium">Sold Price<Input required type="number" min="0.01" step="0.01" value={soldPrice} onChange={(event) => setSoldPrice(event.target.value)} /></label>
+        {saleError ? <p role="alert" className="text-sm text-red-700">{saleError}</p> : null}
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setSaleOpen(false)}>Cancel</Button><Button type="submit" disabled={saleBusy || !saleProducts.length} className="bg-violet-700 hover:bg-violet-800">{saleBusy ? "Saving…" : "Save Sale"}</Button></div>
+      </form></div> : null}
 
       <form
         onSubmit={handleFiltersSubmit}
@@ -279,6 +344,7 @@ export default function AdminOrdersPage() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Order number</th>
+                    <th className="px-4 py-3">Type</th>
                     <th className="px-4 py-3">Customer</th>
                     <th className="px-4 py-3">Phone</th>
                     <th className="px-4 py-3">Order date</th>
@@ -311,6 +377,7 @@ export default function AdminOrdersPage() {
                       <td className="px-5 py-4 font-semibold text-slate-900">
                         {order.orderNumber}
                       </td>
+                      <td className="px-4 py-4">{order.source === "manual" ? <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">Manual sale</span> : "Website"}</td>
                       <td className="px-4 py-4">
                         {order.customer?.fullName || "—"}
                       </td>

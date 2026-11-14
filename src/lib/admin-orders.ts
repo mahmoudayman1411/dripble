@@ -9,6 +9,7 @@ export type { OrderStatus } from "@/lib/order-status-policy";
 export type AdminOrderDocument = {
   _id?: ObjectId;
   orderNumber?: string;
+  source?: "website" | "manual";
   customer?: { fullName?: string; phone?: string; governorate?: string; governorateLabel?: string; address?: string };
   shippingAddress?: { details?: string; phone?: string; city?: string; postalCode?: string };
   items?: unknown[];
@@ -114,6 +115,7 @@ export function serializeAdminOrder(order: AdminOrderDocument) {
   const status = currentOrderStatus(order.status);
   return {
     orderNumber: order.orderNumber ?? "",
+    source: order.source === "manual" ? "manual" : "website",
     customer: serializeCustomer(order),
     items: (Array.isArray(order.items) ? order.items : []).map(serializeItem).filter((item) => item !== null),
     productsSubtotal: finiteAmount(order.productsSubtotal),

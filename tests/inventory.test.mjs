@@ -18,6 +18,7 @@ let cancelOrder;
 let updateOrderStatusInTransaction;
 let collectDeliveredOrder;
 let getStoreSettings;
+let recordManualSale;
 let activeDb;
 let databaseName;
 
@@ -37,6 +38,7 @@ before(async () => {
   ({ updateOrderStatusInTransaction } = await import("../src/lib/order-status-transaction.ts"));
   ({ collectDeliveredOrder } = await import("../src/lib/cash-ledger.ts"));
   ({ getStoreSettings } = await import("../src/lib/store-settings.ts"));
+  ({ recordManualSale } = await import("../src/lib/manual-sales.ts"));
 });
 
 beforeEach(async () => {
@@ -375,6 +377,26 @@ test("customer access capability cancels only its own eligible order and restore
   assert.equal(saved.status, "Cancelled");
   assert.equal(saved.statusHistory.at(-1).newStatus, "Cancelled");
   assert.deepEqual(saved.inventoryDeduction, { version: 1, status: "restored", restoredAt: saved.inventoryDeduction.restoredAt });
+});
+
+test("manual sale records snapshots and total, deducts only the selected size once, and rejects insufficient stock", { skip: skipReason }, async () => {
+  const product = await addProduct(6);
+  await activeDb.collection("products").updateOne({ _id: product._id }, { $set: { sizes: [{ size: "M", quantity: 6 }, { size: "L", quantity: 9 }] } });
+  const input = { productId: String(product._id), size: "M", quantity: 2, soldPrice: 375, idempotencyKey: "manual-sale-key-0001" };
+  const first = await recordManualSale(input, "primary");
+  assert.equal(first.replayed, false);
+  assert.equal(first.order.total, 750);
+  assert.equal(first.order.items[0].unitPrice, 375);
+  assert.equal(first.order.items[0].purchaseCostAtOrder, 250);
+  assert.equal(await activeDb.collection("products").findOne({ _id: product._id }).then((saved) => saved.sizes.find((size) => size.size === "M").quantity), 4);
+  assert.equal(await activeDb.collection("products").findOne({ _id: product._id }).then((saved) => saved.sizes.find((size) => size.size === "L").quantity), 9);
+  const replay = await recordManualSale(input, "primary");
+  assert.equal(replay.replayed, true);
+  assert.equal(await activeDb.collection("orders").countDocuments({ source: "manual" }), 1);
+  assert.equal(await activeDb.collection("products").findOne({ _id: product._id }).then((saved) => saved.sizes.find((size) => size.size === "M").quantity), 4);
+  await assert.rejects(recordManualSale({ ...input, idempotencyKey: "manual-sale-key-0002", quantity: 5 }, "primary"), /Inventory is no longer available/);
+  assert.equal(await activeDb.collection("orders").countDocuments({ source: "manual" }), 1);
+  assert.equal(await activeDb.collection("products").findOne({ _id: product._id }).then((saved) => saved.sizes.find((size) => size.size === "M").quantity), 4);
 });
 
 test("customer cancellation is rejected for shipped, delivered, and already-cancelled orders", { skip: skipReason }, async () => {
