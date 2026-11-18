@@ -6,6 +6,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Toaster } from "@/components/ui/sonner";
 import CartContextProvider from "./_context/CartContextProvider";
+import { Analytics } from "@vercel/analytics/next";
 const geistSans = localFont({
   src: "./fonts/geist-latin.woff2",
   variable: "--font-geist-sans",
@@ -43,6 +44,7 @@ export default async function RootLayout({
             <Toaster />
           </CartContextProvider>
         </ThemeProvider>
+        <Analytics />
         </body>
     </html>
   );
