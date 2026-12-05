@@ -43,14 +43,6 @@ const imagePairs = {
 
 const slides: HeroSlide[] = [
   {
-    id: "black-friday",
-    ...imagePairs.blackFriday,
-    alt: "Black Friday offers on Dripble football jerseys",
-    imageFit: "contain",
-ctaPositionClassName:
-  "inset-x-5 bottom-24 flex justify-center sm:inset-x-8 sm:bottom-28 md:left-[4%] md:right-auto md:bottom-[7%] md:justify-start",
-  },
-  {
     id: "main-hero",
     ...imagePairs.mainHero,
     alt: "Dripble football jerseys",
